@@ -9,5 +9,8 @@
     "directory": ".",
     "binding": "ASSETS"
   },
+  // Conserva las variables cargadas a mano en el panel de Cloudflare (llaves de Wompi y Supabase)
+  // cuando se publica un cambio desde GitHub.
+  "keep_vars": true,
   "observability": { "enabled": true }
 }
