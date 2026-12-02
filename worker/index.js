@@ -2,6 +2,8 @@
 // La tienda (index.html, pedidos.html, fotos, videos) la sirve Cloudflare como archivos estáticos;
 // este código solo atiende dos direcciones de pagos con Wompi:
 //
+//   GET  /api/pagos         -> {activo, modo}: la tienda pregunta si los pagos en línea están encendidos.
+//   GET  /api/pago/estado   -> ?id=<transacción>: estado del pago cuando el cliente vuelve de Wompi.
 //   POST /api/pago          -> recibe {numero} de un pedido creado con crear_pedido() y devuelve el
 //                              enlace al Web Checkout de Wompi con la firma de integridad.
 //   POST /api/wompi/evento  -> Wompi avisa aquí cuando un pago cambia de estado. Se verifica la firma
@@ -14,6 +16,8 @@
 //   WOMPI_EVENTS          secreto de eventos
 //   SUPABASE_SERVICE_KEY  llave secreta de Supabase (Settings > API keys > secret)
 //   SITIO_URL             opcional, ej. https://servitecnicos.com.co (a donde vuelve el cliente al pagar)
+//   AVISO_NTFY            opcional, nombre de un canal de la app gratis "ntfy": el dueño recibe una
+//                         notificación en el celular cada vez que entra un pago aprobado.
 
 const SUPA_URL = 'https://uuajuepfysbfcwyafglb.supabase.co';
 
@@ -21,6 +25,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (url.pathname === '/api/pagos' && request.method === 'GET') return json(estadoPagos(env));
+      if (url.pathname === '/api/pago/estado' && request.method === 'GET') return await estadoPago(env, url);
       if (url.pathname === '/api/pago' && request.method === 'POST') return await pago(request, env, url);
       if (url.pathname === '/api/wompi/evento' && request.method === 'POST') return await evento(request, env);
       if (url.pathname.startsWith('/api/')) return json({ error: 'no_encontrado' }, 404);
@@ -63,11 +69,40 @@ async function buscarPedido(env, numero) {
   return rows[0] || null;
 }
 
+function pagosActivos(env) {
+  return !!(env.WOMPI_PUBLIC_KEY && env.WOMPI_INTEGRITY && env.WOMPI_EVENTS && env.SUPABASE_SERVICE_KEY);
+}
+function modo(env) {
+  return String(env.WOMPI_PUBLIC_KEY || '').startsWith('pub_test_') ? 'pruebas' : 'real';
+}
+function estadoPagos(env) {
+  return pagosActivos(env) ? { activo: true, modo: modo(env) } : { activo: false };
+}
+
+// ---------- 0. Estado de un pago (cuando el cliente vuelve de Wompi) ----------
+async function estadoPago(env, url) {
+  if (!pagosActivos(env)) return json({ error: 'pagos_no_activos' }, 503);
+  const id = String(url.searchParams.get('id') || '');
+  if (!/^[A-Za-z0-9-]{5,80}$/.test(id)) return json({ error: 'id_invalido' }, 400);
+  const base = modo(env) === 'pruebas' ? 'https://sandbox.wompi.co/v1' : 'https://production.wompi.co/v1';
+  const r = await fetch(base + '/transactions/' + encodeURIComponent(id), {
+    headers: { Authorization: 'Bearer ' + env.WOMPI_PUBLIC_KEY },
+  });
+  if (r.status === 404) return json({ error: 'no_existe' }, 404);
+  if (!r.ok) throw new Error('Wompi ' + r.status + ' ' + (await r.text()));
+  const tx = (await r.json()).data || {};
+  const m = /^(SV-\d+)/.exec(String(tx.reference || ''));
+  return json({
+    estado: tx.status, // APPROVED, DECLINED, VOIDED, ERROR o PENDING
+    pedido: m ? m[1] : null,
+    total: Math.round(Number(tx.amount_in_cents || 0) / 100),
+    metodo: tx.payment_method_type || null,
+  });
+}
+
 // ---------- 1. Enlace de pago ----------
 async function pago(request, env, url) {
-  if (!env.WOMPI_PUBLIC_KEY || !env.WOMPI_INTEGRITY || !env.SUPABASE_SERVICE_KEY) {
-    return json({ error: 'pagos_no_activos' }, 503);
-  }
+  if (!pagosActivos(env)) return json({ error: 'pagos_no_activos' }, 503);
   const body = await request.json().catch(() => ({}));
   const numero = String(body.numero || '');
   if (!/^SV-\d+$/.test(numero)) return json({ error: 'pedido_invalido' }, 400);
@@ -139,5 +174,22 @@ async function evento(request, env) {
 
   const r = await supa(env, '/rest/v1/pedidos?id=eq.' + ped.id, { method: 'PATCH', body: JSON.stringify(cambios) });
   if (!r.ok) throw new Error('No se pudo actualizar el pedido: ' + r.status + ' ' + (await r.text()));
+  if (cambios.estado_pago === 'pagado') await avisarDueno(env, ped, modo(env));
   return json({ ok: true });
+}
+
+// ---------- 3. Aviso al celular del dueño (opcional) ----------
+// Solo viaja el número del pedido y el valor; los datos del cliente se ven en /pedidos.
+async function avisarDueno(env, ped, m) {
+  if (!env.AVISO_NTFY || !/^[A-Za-z0-9_-]{6,64}$/.test(env.AVISO_NTFY)) return;
+  const sitio = env.SITIO_URL || 'https://floral-mouse-ac26.servitecnicossym.workers.dev';
+  try {
+    await fetch('https://ntfy.sh/' + env.AVISO_NTFY, {
+      method: 'POST',
+      headers: { Title: (m === 'pruebas' ? '[PRUEBA] ' : '') + 'Nuevo pedido pagado', Tags: 'moneybag', Click: sitio + '/pedidos' },
+      body: 'Pedido ' + ped.numero + ' por $' + String(ped.total).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '. Ábrelo en el panel de pedidos para despacharlo.',
+    });
+  } catch (e) {
+    console.warn('No se pudo enviar el aviso al dueño', e);
+  }
 }

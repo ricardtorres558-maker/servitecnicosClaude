@@ -440,6 +440,7 @@ section.block{padding-block:72px 24px}
 #toast{position:fixed;left:50%;bottom:28px;z-index:110;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--navy);color:#fff;border-radius:12px;padding:12px 18px;font:600 15px var(--body);box-shadow:0 10px 30px rgba(15,23,42,.3);transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #ck{position:fixed;inset:0;z-index:95;background:var(--paper);overflow-y:auto;overscroll-behavior:contain}
+#ck [hidden]{display:none!important}
 #ck[hidden],#ckform[hidden],#ckdone[hidden],#dir[hidden],.ckerr[hidden]{display:none}
 #ck .cvh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,5vw);background:rgba(250,251,253,.94);backdrop-filter:blur(8px);border-bottom:1.5px solid var(--tint)}
 #ck .back{font:600 16px var(--body);color:var(--navy);background:#fff;border:1.5px solid var(--tint);border-radius:12px;padding:10px 16px;cursor:pointer}
@@ -623,7 +624,7 @@ section[id],footer[id]{scroll-margin-top:64px}
   <header class="cvh"><button type="button" class="back" id="ckback">← Volver<span class="lg-only"> al carrito</span></button><div class="hr"><span class="secure"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Pago seguro</span></div></header>
   <div class="ckw">
     <ol class="steps" aria-label="Pasos de la compra"><li class="done">Carrito</li><li class="on" id="st2">Datos y pago</li><li id="st3">Confirmación</li></ol>
-    <div class="demo" role="note"><b>Vista previa.</b> Los pagos en línea todavía no están activos: este formulario no cobra ni guarda datos.</div>
+    <div class="demo" role="note" id="ckdemo" hidden></div>
     <div id="ckform">
       <h2 id="ckt">Finaliza tu compra</h2>
       <form id="ckf" novalidate>
@@ -655,9 +656,9 @@ section[id],footer[id]{scroll-margin-top:64px}
             </fieldset>
             <fieldset><legend><span>3</span>Método de pago</legend>
               <div class="opts pay" role="radiogroup" aria-label="Método de pago">
-                <label class="opt"><input type="radio" name="pago" value="tarjeta" checked><b>Tarjeta crédito o débito</b><small>Visa, Mastercard, American Express</small></label>
-                <label class="opt"><input type="radio" name="pago" value="pse"><b>PSE</b><small>Débito desde tu cuenta bancaria</small></label>
-                <label class="opt"><input type="radio" name="pago" value="nequi"><b>Nequi</b><small>Aprueba el pago desde tu celular</small></label>
+                <label class="opt" data-online><input type="radio" name="pago" value="tarjeta" checked><b>Tarjeta crédito o débito</b><small>Visa, Mastercard, American Express</small></label>
+                <label class="opt" data-online><input type="radio" name="pago" value="pse"><b>PSE</b><small>Débito desde tu cuenta bancaria</small></label>
+                <label class="opt" data-online><input type="radio" name="pago" value="nequi"><b>Nequi</b><small>Aprueba el pago desde tu celular</small></label>
                 <label class="opt"><input type="radio" name="pago" value="contraentrega"><b>Pago contra entrega</b><small>Efectivo o transferencia al recibir · solo Bogotá</small></label>
               </div>
               <p class="paynote" id="paynote">Al tocar Pagar se abrirá la ventana segura de la pasarela de pagos para completar el pago con tarjeta.</p>
@@ -678,12 +679,12 @@ section[id],footer[id]{scroll-margin-top:64px}
       </form>
     </div>
     <div id="ckdone" hidden>
-      <div class="okic" aria-hidden="true">✓</div>
-      <h2>¡Pedido recibido!</h2>
+      <div class="okic" id="okic" aria-hidden="true">✓</div>
+      <h2 id="oktit">¡Pedido recibido!</h2>
       <p class="ordn">Pedido <b id="ordn"></b></p>
       <p id="okmsg"></p>
-      <div class="cksum done"><h3>Resumen</h3><div id="oklines"></div><div class="ckrow tot"><span>Total</span><b id="oktot"></b></div></div>
-      <p class="demo small">Vista previa: este pedido no se cobró ni se guardó. Cuando la pasarela esté activa, aquí verás la confirmación real del pago.</p>
+      <div class="cksum done" id="oksum"><h3>Resumen</h3><div id="oklines"></div><div class="ckrow tot"><span>Total</span><b id="oktot"></b></div></div>
+      <button type="button" class="cta" id="okretry" hidden>Intentar el pago de nuevo</button>
       <button type="button" class="cta" id="okhome">Volver al inicio</button>
     </div>
   </div>
@@ -1401,31 +1402,64 @@ $('pdadd').addEventListener('click',function(){if(curProd)addToCart(curProd.c,+$
 updBadges(false);
 
 
-/* Checkout (vista previa, sin pasarela conectada) */
-var ck=$('ck'),ckOpen=false,ckf=$('ckf');
-var PAYNOTE={tarjeta:'Al tocar Pagar se abrirá la ventana segura de la pasarela de pagos para completar el pago con tarjeta.',pse:'Al tocar Pagar te llevaremos a PSE para elegir tu banco y aprobar el débito.',nequi:'Al tocar Pagar recibirás una notificación en tu app Nequi para aprobar el pago.',contraentrega:'Pagas al recibir el pedido, en efectivo o por transferencia. Te confirmaremos por WhatsApp.'};
+/* Checkout: crea el pedido en Supabase (crear_pedido) y, si el pago es en línea, lleva al Web Checkout de Wompi.
+   El Worker (/api/pagos) dice si los pagos en línea están encendidos; si no, solo queda "contra entrega". */
+var ck=$('ck'),ckOpen=false,ckf=$('ckf'),PAGOS=null,ckBusy=false,okPedido=null;
+var PAYNOTE={tarjeta:'Al tocar Pagar te llevaremos a la página segura de Wompi (Bancolombia) para pagar con tu tarjeta.',pse:'Al tocar Pagar te llevaremos a la página segura de Wompi para pagar por PSE desde tu banco.',nequi:'Al tocar Pagar te llevaremos a la página segura de Wompi para aprobar el pago desde tu app Nequi.',contraentrega:'Pagas al recibir el pedido, en efectivo o por transferencia. Te confirmaremos por WhatsApp.'};
+function loadPagos(){
+  if(PAGOS||!window.fetch)return;
+  fetch('/api/pagos',{cache:'no-store'}).then(function(r){return r.ok?r.json():{activo:false};}).then(function(d){PAGOS=d||{activo:false};if(ckOpen)ckPagos();}).catch(function(){PAGOS={activo:false};if(ckOpen)ckPagos();});
+}
+function ckPagos(){
+  var on=!!(PAGOS&&PAGOS.activo),demo=$('ckdemo');
+  Array.prototype.forEach.call(ckf.querySelectorAll('[data-online]'),function(l){l.hidden=!on;});
+  if(!on&&ckf.pago.value!=='contraentrega')ckf.pago.value='contraentrega';
+  if(PAGOS&&!on){demo.innerHTML='<b>Pagos en línea muy pronto.</b> Por ahora puedes hacer tu pedido con pago contra entrega o escribirnos por WhatsApp.';demo.hidden=false;}
+  else if(on&&PAGOS.modo==='pruebas'){demo.innerHTML='<b>Modo de pruebas.</b> Los pagos no cobran dinero real.';demo.hidden=false;}
+  else demo.hidden=true;
+  ckUpd();
+}
 function ckLines(){return CART.map(function(it){var p=prodBy(it.c);return '<div class="ckl"><span>'+it.n+' × '+esc(p.n)+'</span><b>'+cop(p.p*it.n)+'</b></div>';}).join('');}
 function ckUpd(){
   var ent=ckf.entrega.value,pg=ckf.pago.value;
   $('dir').hidden=ent!=='domicilio';
   $('ckenv').textContent=ent==='domicilio'?'Por confirmar':'Gratis';
   $('cktot').textContent=cop(cartTotal())+(ent==='domicilio'?' + envío':'');
-  $('paynote').textContent=PAYNOTE[pg];
-  $('ckpay').textContent=pg==='contraentrega'?'Confirmar pedido':'Pagar '+cop(cartTotal());
+  $('paynote').textContent=PAYNOTE[pg]+(pg!=='contraentrega'&&ent==='domicilio'?' El valor del envío te lo confirmamos por WhatsApp.':'');
+  $('ckpay').textContent=ckBusy?'Un momento…':(pg==='contraentrega'?'Confirmar pedido':'Pagar '+cop(cartTotal()));
 }
 function openCk(){
   if(!CART.length)return;
   closeCart();
   $('cklines').innerHTML=ckLines();$('cksub').textContent=cop(cartTotal());
   $('ckform').hidden=false;$('ckdone').hidden=true;$('st2').className='on';$('st3').className='';$('ckerr').hidden=true;
-  ckUpd();ckOpen=true;ck.hidden=false;ck.scrollTop=0;$('ckback').focus({preventScroll:true});
+  ckPagos();loadPagos();ckOpen=true;ck.hidden=false;ck.scrollTop=0;$('ckback').focus({preventScroll:true});
 }
 function closeCk(back){ckOpen=false;ck.hidden=true;if(back)openCart();}
 ckf.addEventListener('change',ckUpd);
 function clrBad(e){e.target.classList.remove('bad');if(!ckf.querySelector('.bad'))$('ckerr').hidden=true;}
 ckf.addEventListener('input',clrBad);ckf.addEventListener('change',clrBad);
+function ckFail(msg){ckBusy=false;$('ckpay').disabled=false;ckUpd();var er=$('ckerr');er.textContent=msg;er.hidden=false;}
+function irAPagar(numero){
+  return fetch('/api/pago',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({numero:numero})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok||!d.url)throw (d&&d.error)||r.status;return d;});})
+    .then(function(d){try{sessionStorage.setItem('sv_pago',numero);}catch(e){}location.href=d.url;});
+}
+/* Pantalla final: tipo = ok | pend | bad */
+function showDone(tipo,tit,msg,numero,total,lines){
+  $('okic').textContent=tipo==='bad'?'!':(tipo==='pend'?'…':'✓');
+  $('okic').style.background=tipo==='bad'?'#E6007E':(tipo==='pend'?'#FFC400':'');
+  $('oktit').textContent=tit;$('okmsg').textContent=msg;
+  $('ordn').textContent=numero||'';$('ordn').parentNode.hidden=!numero;
+  $('oklines').innerHTML=lines||'';$('oktot').textContent=total!=null?cop(total):'';$('oksum').hidden=total==null;
+  okPedido=numero;$('okretry').hidden=tipo!=='bad'||!numero;
+  $('ckform').hidden=true;$('ckdone').hidden=false;$('st2').className='done';$('st3').className='on';
+  ckOpen=true;ck.hidden=false;ck.scrollTop=0;
+}
+function vaciarCarrito(){CART=[];saveCart();updBadges(false);renderCart();}
 ckf.addEventListener('submit',function(e){
   e.preventDefault();
+  if(ckBusy)return;
   var bad=[],dom=ckf.entrega.value==='domicilio';
   Array.prototype.forEach.call(ckf.querySelectorAll('[required]'),function(el){
     if(!dom&&el.closest('#dir'))return;
@@ -1437,16 +1471,55 @@ ckf.addEventListener('submit',function(e){
   var er=$('ckerr');
   if(bad.length){er.textContent='Revisa los campos marcados.';er.hidden=false;bad[0].focus();return;}
   er.hidden=true;
-  var n='SV-'+String(Date.now()).slice(-6),pg=ckf.pago.value,nombre=ckf.nombre.value.trim().split(' ')[0];
-  $('ordn').textContent=n;
-  $('okmsg').textContent='Gracias, '+nombre+'. '+(pg==='contraentrega'?'Te escribiremos por WhatsApp para confirmar la entrega y el valor del envío.':'Te enviaremos la confirmación del pago y el seguimiento del envío a '+ckf.email.value.trim()+'.');
-  $('oklines').innerHTML=ckLines();$('oktot').textContent=cop(cartTotal());
-  $('ckform').hidden=true;$('ckdone').hidden=false;$('st2').className='done';$('st3').className='on';ck.scrollTop=0;
+  var pg=ckf.pago.value,nombre=ckf.nombre.value.trim().split(' ')[0],lines=ckLines();
+  if(pg!=='contraentrega'&&!(PAGOS&&PAGOS.activo))return ckFail('Los pagos en línea no están disponibles en este momento. Elige pago contra entrega o pídelo por WhatsApp.');
+  var cliente={nombre:ckf.nombre.value.trim(),doc:ckf.doc.value.trim(),tel:ckf.tel.value.trim(),email:ckf.email.value.trim(),entrega:ckf.entrega.value};
+  if(dom){cliente.direccion=ckf.direccion.value.trim();cliente.barrio=ckf.barrio.value.trim();cliente.localidad=ckf.localidad.value;cliente.notas=ckf.notas.value.trim();}
+  var items=CART.map(function(it){return {codigo:it.c,cantidad:it.n};});
+  ckBusy=true;$('ckpay').disabled=true;ckUpd();
+  fetch(SUPA_URL+'/rest/v1/rpc/crear_pedido',{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({cliente:cliente,items:items,metodo:pg})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok||!d||!d.numero)throw (d&&d.message)||r.status;return d;});})
+    .then(function(ped){
+      if(pg==='contraentrega'){
+        ckBusy=false;$('ckpay').disabled=false;
+        showDone('ok','¡Pedido recibido!','Gracias, '+nombre+'. Te escribiremos por WhatsApp para confirmar la entrega'+(dom?' y el valor del envío':'')+'.',ped.numero,ped.total,lines);
+        vaciarCarrito();ckf.reset();return;
+      }
+      return irAPagar(ped.numero).catch(function(){ckFail('Tu pedido '+ped.numero+' quedó guardado, pero no pudimos abrir la página de pago. Intenta de nuevo o escríbenos por WhatsApp.');});
+    })
+    .catch(function(err){
+      var m=String(err||'');
+      ckFail(/no disponible/i.test(m)?'Uno de los productos ya no está disponible. Revisa tu carrito.':'No pudimos registrar el pedido. Revisa tu conexión e intenta de nuevo, o pídelo por WhatsApp.');
+    });
 });
-$('okhome').addEventListener('click',function(){CART=[];saveCart();updBadges(false);renderCart();ckf.reset();closeCk(false);closeProduct();closeView();});
+/* Regreso desde Wompi: /?pedido=SV-1001&id=<transacción> */
+function revisarRegreso(){
+  var qs=new URLSearchParams(location.search),numero=qs.get('pedido'),id=qs.get('id');
+  if(!numero)return;
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  if(!id){showDone('bad','No se completó el pago','Si cerraste la página de pago, puedes intentarlo de nuevo. Tu pedido sigue guardado.',numero,null,'');return;}
+  showDone('pend','Revisando tu pago…','Un momento, estamos confirmando el pago con el banco.',numero,null,'');
+  var intentos=0;
+  (function mirar(){
+    fetch('/api/pago/estado?id='+encodeURIComponent(id),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+      if(d.estado==='APPROVED'){
+        showDone('ok','¡Pago aprobado!','Gracias. Recibimos tu pago y ya estamos preparando tu pedido. Te escribiremos por WhatsApp con el envío.',d.pedido||numero,d.total,'');
+        vaciarCarrito();try{sessionStorage.removeItem('sv_pago');}catch(e){}
+      }else if(d.estado==='PENDING'&&intentos++<10){setTimeout(mirar,3000);}
+      else if(d.estado==='PENDING'){showDone('pend','Tu pago está en proceso','El banco aún no confirma el pago. Te avisaremos por WhatsApp apenas se apruebe.',numero,d.total,'');}
+      else{showDone('bad','El pago no se aprobó','No se hizo ningún cobro. Puedes intentarlo de nuevo con otro medio de pago o escribirnos por WhatsApp.',numero,d.total!=null?d.total:null,'');}
+    }).catch(function(){showDone('pend','No pudimos confirmar el pago','Si el banco te lo aprobó, lo veremos en unos minutos. Escríbenos por WhatsApp con tu número de pedido.',numero,null,'');});
+  })();
+}
+$('okretry').addEventListener('click',function(){
+  if(!okPedido)return;var b=this;b.disabled=true;b.textContent='Un momento…';
+  irAPagar(okPedido).catch(function(){b.disabled=false;b.textContent='Intentar el pago de nuevo';toast('No pudimos abrir el pago. Escríbenos por WhatsApp.');});
+});
+$('okhome').addEventListener('click',function(){ckf.reset();closeCk(false);closeProduct();closeView();});
 $('ckback').addEventListener('click',function(){closeCk(!$('ckform').hidden);});
 $('ckwa').addEventListener('click',function(e){e.preventDefault();if(WHATSAPP)window.open('https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(cartMsg()),'_blank','noopener');else toast('Falta configurar el número de WhatsApp de Servitecnicos');});
 $('cpay').addEventListener('click',openCk);
+loadPagos();revisarRegreso();
 
 function finish(){
   cvWarm();done=true;running=false;p=tp=1;render();H=window.innerHeight;W=window.innerWidth;intro.style.display='none';updCats();
