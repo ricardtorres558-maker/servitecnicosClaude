@@ -25,7 +25,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (url.pathname === '/api/pagos' && request.method === 'GET') return json(estadoPagos(env));
+      if (url.pathname === '/api/pagos' && request.method === 'GET') return json(estadoPagos(env, url));
       if (url.pathname === '/api/pago/estado' && request.method === 'GET') return await estadoPago(env, url);
       if (url.pathname === '/api/pago' && request.method === 'POST') return await pago(request, env, url);
       if (url.pathname === '/api/wompi/evento' && request.method === 'POST') return await evento(request, env);
@@ -75,8 +75,12 @@ function pagosActivos(env) {
 function modo(env) {
   return String(env.WOMPI_PUBLIC_KEY || '').startsWith('pub_test_') ? 'pruebas' : 'real';
 }
-function estadoPagos(env) {
-  return pagosActivos(env) ? { activo: true, modo: modo(env) } : { activo: false };
+// Con llaves de prueba, los clientes normales no ven el pago en línea (así nadie "paga" con una
+// tarjeta de prueba). Para probar, abrir la tienda con ?pruebas=1 al final de la dirección.
+function estadoPagos(env, url) {
+  if (!pagosActivos(env)) return { activo: false };
+  if (modo(env) === 'pruebas' && url.searchParams.get('pruebas') !== '1') return { activo: false };
+  return { activo: true, modo: modo(env) };
 }
 
 // ---------- 0. Estado de un pago (cuando el cliente vuelve de Wompi) ----------
@@ -156,6 +160,7 @@ async function evento(request, env) {
 
   const metodo = { CARD: 'tarjeta', PSE: 'pse', NEQUI: 'nequi', BANCOLOMBIA_TRANSFER: 'bancolombia', BANCOLOMBIA_QR: 'bancolombia' }[tx.payment_method_type] || 'wompi';
   const cambios = { wompi_transaccion: tx.id, wompi_estado: tx.status };
+  if (modo(env) === 'pruebas') cambios.prueba = true; // pagos de Sandbox: el panel los marca como Prueba
 
   if (tx.status === 'APPROVED') {
     if (ped.estado_pago === 'pagado') return json({ ok: true, repetido: true });
