@@ -1408,7 +1408,9 @@ var ck=$('ck'),ckOpen=false,ckf=$('ckf'),PAGOS=null,ckBusy=false,okPedido=null;
 var PAYNOTE={tarjeta:'Al tocar Pagar te llevaremos a la página segura de Wompi (Bancolombia) para pagar con tu tarjeta.',pse:'Al tocar Pagar te llevaremos a la página segura de Wompi para pagar por PSE desde tu banco.',nequi:'Al tocar Pagar te llevaremos a la página segura de Wompi para aprobar el pago desde tu app Nequi.',contraentrega:'Pagas al recibir el pedido, en efectivo o por transferencia. Te confirmaremos por WhatsApp.'};
 function loadPagos(){
   if(PAGOS||!window.fetch)return;
-  fetch('/api/pagos',{cache:'no-store'}).then(function(r){return r.ok?r.json():{activo:false};}).then(function(d){PAGOS=d||{activo:false};if(ckOpen)ckPagos();}).catch(function(){PAGOS={activo:false};if(ckOpen)ckPagos();});
+  var pr=/[?&]pruebas=1/.test(location.search);
+  try{if(pr)sessionStorage.setItem('sv_pruebas','1');else pr=!!sessionStorage.getItem('sv_pruebas');}catch(e){}
+  fetch('/api/pagos'+(pr?'?pruebas=1':''),{cache:'no-store'}).then(function(r){return r.ok?r.json():{activo:false};}).then(function(d){PAGOS=d||{activo:false};if(ckOpen)ckPagos();}).catch(function(){PAGOS={activo:false};if(ckOpen)ckPagos();});
 }
 function ckPagos(){
   var on=!!(PAGOS&&PAGOS.activo),demo=$('ckdemo');
