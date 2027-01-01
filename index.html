@@ -1489,7 +1489,8 @@ ckf.addEventListener('submit',function(e){
     })
     .catch(function(err){
       var m=String(err||'');
-      ckFail(/no disponible/i.test(m)?'Uno de los productos ya no está disponible. Revisa tu carrito.':'No pudimos registrar el pedido. Revisa tu conexión e intenta de nuevo, o pídelo por WhatsApp.');
+      var q=/solo quedan (\d+) unidades de (.+)$/i.exec(m),ag=/no disponible: (.+) \(agotado\)/i.exec(m);
+      ckFail(q?'Solo nos quedan '+q[1]+' unidades de '+q[2]+'. Ajusta la cantidad en tu carrito.':ag?ag[1]+' se acaba de agotar. Quítalo del carrito o pídelo por WhatsApp.':/no disponible/i.test(m)?'Uno de los productos ya no está disponible. Revisa tu carrito.':'No pudimos registrar el pedido. Revisa tu conexión e intenta de nuevo, o pídelo por WhatsApp.');
     });
 });
 /* Regreso desde Wompi: /?pedido=SV-1001&id=<transacción> */
