@@ -20,6 +20,8 @@
 //                         notificación en el celular cada vez que entra un pago aprobado.
 
 const SUPA_URL = 'https://uuajuepfysbfcwyafglb.supabase.co';
+// Llave pública de la tienda (la misma de index.html); solo lee productos visibles.
+const SUPA_PUBLICA = 'sb_publishable_xBvGCCJ4K6C2fY3Xy5d4yA_v1YXNeHH';
 
 export default {
   async fetch(request, env) {
@@ -36,7 +38,21 @@ export default {
     }
     return env.ASSETS.fetch(request);
   },
+
+  // Tarea diaria (wrangler.jsonc > triggers.crons): consulta Supabase para que el plan gratis
+  // no pause el proyecto por falta de movimiento (se pausa tras una semana sin uso).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(mantenerDespierto());
+  },
 };
+
+async function mantenerDespierto() {
+  const r = await fetch(SUPA_URL + '/rest/v1/productos?select=codigo&limit=1', {
+    headers: { apikey: SUPA_PUBLICA, Authorization: 'Bearer ' + SUPA_PUBLICA },
+  });
+  if (!r.ok) throw new Error('Supabase no respondió a la tarea diaria: ' + r.status + ' ' + (await r.text()));
+  console.log('Supabase despierto', r.status);
+}
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
