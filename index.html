@@ -659,7 +659,6 @@ section[id],footer[id]{scroll-margin-top:64px}
                 <label class="opt" data-online><input type="radio" name="pago" value="tarjeta" checked><b>Tarjeta crédito o débito</b><small>Visa, Mastercard, American Express</small></label>
                 <label class="opt" data-online><input type="radio" name="pago" value="pse"><b>PSE</b><small>Débito desde tu cuenta bancaria</small></label>
                 <label class="opt" data-online><input type="radio" name="pago" value="nequi"><b>Nequi</b><small>Aprueba el pago desde tu celular</small></label>
-                <label class="opt"><input type="radio" name="pago" value="contraentrega"><b>Pago contra entrega</b><small>Efectivo o transferencia al recibir · solo Bogotá</small></label>
               </div>
               <p class="paynote" id="paynote">Al tocar Pagar se abrirá la ventana segura de la pasarela de pagos para completar el pago con tarjeta.</p>
             </fieldset>
@@ -1403,9 +1402,10 @@ updBadges(false);
 
 
 /* Checkout: crea el pedido en Supabase (crear_pedido) y, si el pago es en línea, lleva al Web Checkout de Wompi.
-   El Worker (/api/pagos) dice si los pagos en línea están encendidos; si no, solo queda "contra entrega". */
+   El Worker (/api/pagos) dice si los pagos en línea están encendidos; si no, el cliente pide por WhatsApp.
+   (El pago contra entrega se quitó el 1 ene 2027 por pedido de Richi.) */
 var ck=$('ck'),ckOpen=false,ckf=$('ckf'),PAGOS=null,ckBusy=false,okPedido=null;
-var PAYNOTE={tarjeta:'Al tocar Pagar te llevaremos a la página segura de Wompi (Bancolombia) para pagar con tu tarjeta.',pse:'Al tocar Pagar te llevaremos a la página segura de Wompi para pagar por PSE desde tu banco.',nequi:'Al tocar Pagar te llevaremos a la página segura de Wompi para aprobar el pago desde tu app Nequi.',contraentrega:'Pagas al recibir el pedido, en efectivo o por transferencia. Te confirmaremos por WhatsApp.'};
+var PAYNOTE={tarjeta:'Al tocar Pagar te llevaremos a la página segura de Wompi (Bancolombia) para pagar con tu tarjeta.',pse:'Al tocar Pagar te llevaremos a la página segura de Wompi para pagar por PSE desde tu banco.',nequi:'Al tocar Pagar te llevaremos a la página segura de Wompi para aprobar el pago desde tu app Nequi.'};
 function loadPagos(){
   if(PAGOS||!window.fetch)return;
   fetch('/api/pagos',{cache:'no-store'}).then(function(r){return r.ok?r.json():{activo:false};}).then(function(d){PAGOS=d||{activo:false};if(ckOpen)ckPagos();}).catch(function(){PAGOS={activo:false};if(ckOpen)ckPagos();});
@@ -1413,20 +1413,21 @@ function loadPagos(){
 function ckPagos(){
   var on=!!(PAGOS&&PAGOS.activo),demo=$('ckdemo');
   Array.prototype.forEach.call(ckf.querySelectorAll('[data-online]'),function(l){l.hidden=!on;});
-  if(!on&&ckf.pago.value!=='contraentrega')ckf.pago.value='contraentrega';
-  if(PAGOS&&!on){demo.innerHTML='<b>Pagos en línea muy pronto.</b> Por ahora puedes hacer tu pedido con pago contra entrega o escribirnos por WhatsApp.';demo.hidden=false;}
+  if(PAGOS&&!on){demo.innerHTML='<b>El pago en línea no está disponible en este momento.</b> Escríbenos por <a href="'+esc(waCk())+'" target="_blank" rel="noopener">WhatsApp</a> y te ayudamos a hacer tu pedido.';demo.hidden=false;}
   else if(on&&PAGOS.modo==='pruebas'){demo.innerHTML='<b>Modo de pruebas.</b> Los pagos no cobran dinero real.';demo.hidden=false;}
   else demo.hidden=true;
   ckUpd();
 }
+function waCk(){return WHATSAPP?'https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent('Hola Servitecnicos, quiero hacer este pedido: '+CART.map(function(it){var p=prodBy(it.c);return it.n+' x '+p.n;}).join(', ')):'#';}
 function ckLines(){return CART.map(function(it){var p=prodBy(it.c);return '<div class="ckl"><span>'+it.n+' × '+esc(p.n)+'</span><b>'+cop(p.p*it.n)+'</b></div>';}).join('');}
 function ckUpd(){
   var ent=ckf.entrega.value,pg=ckf.pago.value;
   $('dir').hidden=ent!=='domicilio';
   $('ckenv').textContent=ent==='domicilio'?'Por confirmar':'Gratis';
   $('cktot').textContent=cop(cartTotal())+(ent==='domicilio'?' + envío':'');
-  $('paynote').textContent=PAYNOTE[pg]+(pg!=='contraentrega'&&ent==='domicilio'?' El valor del envío te lo confirmamos por WhatsApp.':'');
-  $('ckpay').textContent=ckBusy?'Un momento…':(pg==='contraentrega'?'Confirmar pedido':'Pagar '+cop(cartTotal()));
+  var off=!!(PAGOS&&!PAGOS.activo);$('paynote').hidden=off;
+  $('paynote').textContent=PAYNOTE[pg]+(ent==='domicilio'?' El valor del envío te lo confirmamos por WhatsApp.':'');
+  $('ckpay').textContent=ckBusy?'Un momento…':(off?'Pedir por WhatsApp':'Pagar '+cop(cartTotal()));
 }
 function openCk(){
   if(!CART.length)return;
@@ -1460,6 +1461,7 @@ function vaciarCarrito(){CART=[];saveCart();updBadges(false);renderCart();}
 ckf.addEventListener('submit',function(e){
   e.preventDefault();
   if(ckBusy)return;
+  if(PAGOS&&!PAGOS.activo){if(WHATSAPP)window.open(waCk(),'_blank','noopener');return;}
   var bad=[],dom=ckf.entrega.value==='domicilio';
   Array.prototype.forEach.call(ckf.querySelectorAll('[required]'),function(el){
     if(!dom&&el.closest('#dir'))return;
@@ -1472,7 +1474,7 @@ ckf.addEventListener('submit',function(e){
   if(bad.length){er.textContent='Revisa los campos marcados.';er.hidden=false;bad[0].focus();return;}
   er.hidden=true;
   var pg=ckf.pago.value,nombre=ckf.nombre.value.trim().split(' ')[0],lines=ckLines();
-  if(pg!=='contraentrega'&&!(PAGOS&&PAGOS.activo))return ckFail('Los pagos en línea no están disponibles en este momento. Elige pago contra entrega o pídelo por WhatsApp.');
+  if(!(PAGOS&&PAGOS.activo))return ckFail('El pago en línea no está disponible en este momento. Escríbenos por WhatsApp y te ayudamos con tu pedido.');
   var cliente={nombre:ckf.nombre.value.trim(),doc:ckf.doc.value.trim(),tel:ckf.tel.value.trim(),email:ckf.email.value.trim(),entrega:ckf.entrega.value};
   if(dom){cliente.direccion=ckf.direccion.value.trim();cliente.barrio=ckf.barrio.value.trim();cliente.localidad=ckf.localidad.value;cliente.notas=ckf.notas.value.trim();}
   var items=CART.map(function(it){return {codigo:it.c,cantidad:it.n};});
@@ -1480,11 +1482,6 @@ ckf.addEventListener('submit',function(e){
   fetch(SUPA_URL+'/rest/v1/rpc/crear_pedido',{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({cliente:cliente,items:items,metodo:pg})})
     .then(function(r){return r.json().then(function(d){if(!r.ok||!d||!d.numero)throw (d&&d.message)||r.status;return d;});})
     .then(function(ped){
-      if(pg==='contraentrega'){
-        ckBusy=false;$('ckpay').disabled=false;
-        showDone('ok','¡Pedido recibido!','Gracias, '+nombre+'. Te escribiremos por WhatsApp para confirmar la entrega'+(dom?' y el valor del envío':'')+'.',ped.numero,ped.total,lines);
-        vaciarCarrito();ckf.reset();return;
-      }
       return irAPagar(ped.numero).catch(function(){ckFail('Tu pedido '+ped.numero+' quedó guardado, pero no pudimos abrir la página de pago. Intenta de nuevo o escríbenos por WhatsApp.');});
     })
     .catch(function(err){
