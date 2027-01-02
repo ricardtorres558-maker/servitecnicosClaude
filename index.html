@@ -316,6 +316,11 @@ section.block{padding-block:72px 24px}
 #cv2 .brands .top3::before{content:"";position:absolute;top:-11px;left:var(--cx,50%);width:18px;height:18px;margin-left:-9px;background:#FFF8DB;border-left:2px solid #FFC400;border-top:2px solid #FFC400;transform:rotate(45deg)}
 @keyframes t3open{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 #cv2 .brands.one .bw:not(.sel){display:none}
+/* Computador: la marca elegida a la izquierda y su Top 3 a la derecha; el resto de productos debajo */
+@media(min-width:701px){#cv2 .brands.one{grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:start}
+#cv2 .brands.one .bw.sel{position:sticky;top:90px}
+#cv2 .brands.one .top3{grid-column:2;margin:0}
+#cv2 .brands.one .top3::before{top:70px;left:-11px;margin-left:0;transform:rotate(-45deg)}}
 #cv2 .cvs{scroll-margin-top:80px}
 #cv2 .t3x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--tint);background:#fff;color:var(--navy);font:600 15px var(--body);cursor:pointer}
 #cv2 .t3x:hover{border-color:var(--cyan)}#cv2 .t3b i{font-style:normal}
