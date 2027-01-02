@@ -302,6 +302,30 @@ section.block{padding-block:72px 24px}
 #cv2 .bwa:hover,#cv2 .bwa:focus-visible{background:var(--cyan);color:var(--navy)}
 #cv2 .bw:hover .brand{border-color:var(--cyan);transform:translateY(-2px)}
 #cv2 .bw:hover .bwa{transform:translate(-50%,calc(-50% - 2px))}
+#cv2 .top3{grid-column:1/-1;background:linear-gradient(180deg,#FFF8DB,#fff);border:2px solid #FFC400;border-radius:20px;padding:18px;scroll-margin-top:80px}
+#cv2 .t3h{display:flex;flex-direction:column;gap:4px;margin:0 0 14px}
+#cv2 .t3k{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font:700 12px var(--tech);letter-spacing:.16em;text-transform:uppercase;color:var(--navy);background:#FFC400;border-radius:999px;padding:5px 12px}
+#cv2 .t3k svg{width:14px;height:14px;fill:var(--navy)}
+#cv2 .t3h h4{margin:0;font:700 22px var(--display);color:var(--navy)}
+#cv2 .t3g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#cv2 .t3b{position:absolute;top:8px;left:8px;z-index:1;background:var(--magenta);color:#fff;font:700 11px var(--body);letter-spacing:.04em;border-radius:999px;padding:4px 10px}
+#cv2 .t3r{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 0}
+#cv2 .t3r h4{margin:0;font:700 22px var(--display);color:var(--navy)}
+#cv2 .t3r span{color:var(--slate);font-size:15px}
+#cv2 .t3n{display:none}
+@media(max-width:700px){#cv2 .top3{padding:12px 10px;border-radius:18px}#cv2 .t3h h4{font-size:19px}#cv2 .t3g{gap:7px}
+#cv2 .t3g .pc{border-radius:12px}
+#cv2 .t3g .pc .ph{height:96px;padding:20px 4px 4px}
+#cv2 .t3g .pc .refn{display:none}
+#cv2 .t3n{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0;padding:0 2px;font-size:11.5px;line-height:1.35;color:var(--slate)}#cv2 .t3n svg{flex:0 0 auto;width:13px;height:13px;margin-top:1px;fill:none;stroke:var(--cyan);stroke-width:2.2;stroke-linecap:round}#cv2 .t3n b{color:var(--navy);font-weight:600}
+#cv2 .t3g .pc .pb{padding:8px 7px 9px;gap:3px;flex:1}
+#cv2 .t3g .pc .bt{display:none}
+#cv2 .t3g .pc .nm{font-size:12.5px;line-height:1.28;height:4.9em;-webkit-line-clamp:4;line-clamp:4}
+#cv2 .t3g .pc .sz,#cv2 .t3g .pc .cp,#cv2 .t3g .pc .ref{display:none}
+#cv2 .t3g .pc .pr{font-size:15px;margin-top:auto}
+#cv2 .t3g .pc .stk{font-size:10px;padding:2px 7px}
+#cv2 .t3g .pc .addc{padding:7px 4px;font-size:12px;line-height:1.2;border-radius:8px}
+#cv2 .t3b{top:5px;left:5px;font-size:10px;padding:3px 8px}#cv2 .t3b i{display:none}}
 #cv2 .pc{cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s}
 #cv2 .pc:hover,#cv2 .pc:focus-visible{border-color:var(--cyan);box-shadow:0 8px 24px rgba(15,23,42,.08);transform:translateY(-2px);outline:none}
 #pd{position:fixed;inset:0;z-index:90;background:var(--paper);overflow-y:auto;overscroll-behavior:contain}
@@ -1157,6 +1181,18 @@ function soldOutHTML(q){
   var href=waAsk(q);
   return '<div class="none soldout"><span class="sotag">Sold out</span><p>Por ahora no tenemos <b>'+esc(q)+'</b> disponibles. Escríbenos y te ayudamos a conseguir lo que necesitas.</p><a class="sowa" href="'+esc(href)+'"'+(WHATSAPP?' target="_blank" rel="noopener"':'')+'>'+WAICON+'Preguntar por WhatsApp</a></div>';
 }
+/* LO MÁS VENDIDO por categoría y marca (se muestra al elegir una marca). PROVISIONAL: cambiar por los 3 que más vende el negocio.
+   Si un código no existe o está agotado, se completa con otro producto de la marca. Marcas con 3 productos o menos no muestran el bloque. */
+var TOP={'Tóners|HP':['TN-HP-CF217A','TN-HP-CE285A-U','TN-HP-W1105A'],'Tóners|Samsung':['TN-SA-111L','TN-SA-104S','TN-SA-101S'],
+  'Tintas|Epson':['TI-EP-544-KIT','TI-EP-544K','TI-EP-1L-KIT'],'Tintas|Canon':['TI-CA-GI190-KIT','TI-CA-GI190K','TI-CA-GL11-KIT'],'Tintas|HP':['TI-HP-GT5152-KIT','TI-HP-GT51K','TI-HP-GT52C'],
+  'Suministros|Epson':['RP-EP-L3110','RP-EP-04D1','RP-EP-C9344']};
+function topOf(cat,b,list){
+  if(list.length<=3)return [];
+  var ok=function(p){return stk(p)>0;},out=[];
+  (TOP[cat+'|'+b]||[]).forEach(function(code){var p=list.filter(function(x){return x.c===code;})[0];if(p&&ok(p)&&out.indexOf(p)<0)out.push(p);});
+  list.forEach(function(p){if(out.length<3&&ok(p)&&hasP(p)&&out.indexOf(p)<0)out.push(p);});
+  return out.length===3?out:[];
+}
 function renderCat(){
   var c=CATS[curCat],bw=$('brands'),pg=$('pgrid'),h='';
   $('cvt').textContent=c.n;$('cvs').textContent=c.s;
@@ -1167,10 +1203,19 @@ function renderCat(){
   });
   bw.innerHTML=h;
   var list=curBrand?inCat.filter(function(p){return p.b===curBrand;}):inCat,o='';
-  list.forEach(function(p){
+  function card(p,rank){
     var st=stockHTML(p);
-    o+='<article class="pc" data-c="'+esc(p.c)+'" tabindex="0" role="link" aria-label="Ver detalles de '+esc(p.n)+'"><div class="ph">'+phHTML(p)+'</div>'+REFNOTE+'<div class="pb"><span class="bt">'+esc(p.b)+' · '+esc(p.t)+'</span><span class="nm">'+esc(p.n)+'</span><span class="sz">'+esc(p.s)+'</span><span class="cp"><b>'+(p.col==='Impresoras'?'Consumibles:':'Compatible con:')+'</b> '+esc(p.col==='Impresoras'?p.cp.replace(/^Usa /,''):p.cp)+'</span>'+prHTML(p)+st+buyBtn(p)+'<span class="ref">Ref. '+esc(p.c)+'</span></div></article>';
-  });
+    return '<article class="pc" data-c="'+esc(p.c)+'" tabindex="0" role="link" aria-label="Ver detalles de '+esc(p.n)+'"><div class="ph">'+(rank?'<span class="t3b">'+(rank?'#'+rank:'')+'<i> · Más vendido</i></span>':'')+phHTML(p)+'</div>'+REFNOTE+'<div class="pb"><span class="bt">'+esc(p.b)+' · '+esc(p.t)+'</span><span class="nm">'+esc(p.n)+'</span><span class="sz">'+esc(p.s)+'</span><span class="cp"><b>'+(p.col==='Impresoras'?'Consumibles:':'Compatible con:')+'</b> '+esc(p.col==='Impresoras'?p.cp.replace(/^Usa /,''):p.cp)+'</span>'+prHTML(p)+st+buyBtn(p)+'<span class="ref">Ref. '+esc(p.c)+'</span></div></article>';
+  }
+  var top=curBrand?topOf(c.n,curBrand,list):[];
+  if(top.length){
+    var rest=list.filter(function(p){return top.indexOf(p)<0;});
+    o+='<div class="top3" id="top3"><div class="t3h"><span class="t3k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Lo más vendido</span><h4>Top 3 en '+esc(c.n.toLowerCase())+' '+esc(curBrand)+'</h4></div><div class="t3g">';
+    top.forEach(function(p,k){o+=card(p,k+1);});
+    o+='</div>'+REFNOTE.replace('class="refn"','class="refn t3n"')+'</div>';
+    if(rest.length)o+='<div class="t3r"><h4>Más productos '+esc(curBrand)+'</h4><span>'+rest.length+(rest.length===1?' producto':' productos')+'</span></div>';
+    rest.forEach(function(p){o+=card(p,0);});
+  }else list.forEach(function(p){o+=card(p,0);});
   if(!list.length)o=soldOutHTML(c.n.toLowerCase()+(curBrand?' '+curBrand:''));
   pg.innerHTML=o;
   $('cvh').textContent=curBrand||'Todas las marcas';$('cvwa').href=waAsk(c.n.toLowerCase()+(curBrand?' '+curBrand:''));
@@ -1179,7 +1224,7 @@ function renderCat(){
 var CATBG=['media/fondo.jpg','media/fondo-toners.jpg','media/fondo-tintas.jpg','media/fondo-repuestos.jpg']; /* fondo del catálogo por categoría */
 function openView(i){curCat=i;cv2.style.setProperty('--cvbg','url('+CATBG[i]+')');curBrand='';renderCat();lastFocus=document.activeElement;viewOpen=true;cv2.hidden=false;cv2.scrollTop=0;cv2.querySelector('.back').focus();}
 function closeView(){viewOpen=false;cv2.hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
-$('brands').addEventListener('click',function(e){var b=e.target.closest('.brand');if(!b)return;var v=b.getAttribute('data-b');curBrand=(curBrand===v)?'':v;renderCat();});
+$('brands').addEventListener('click',function(e){var b=e.target.closest('.brand');if(!b)return;var v=b.getAttribute('data-b');curBrand=(curBrand===v)?'':v;renderCat();if(curBrand&&window.matchMedia&&matchMedia('(max-width:700px)').matches){var t=$('top3')||$('cvh');if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'});}});
 $('cvback').addEventListener('click',closeView);
 $('cvlogo').addEventListener('click',function(e){e.preventDefault();closeView();});
 /* Contáctanos: WhatsApp + redes. Para activar las redes pon el enlace completo, ej. 'https://www.instagram.com/usuario' */
