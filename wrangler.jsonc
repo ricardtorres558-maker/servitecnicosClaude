@@ -13,6 +13,17 @@
   // cuando se publica un cambio desde GitHub.
   "keep_vars": true,
   "observability": { "enabled": true },
+  // Dominio propio (comprado en Cloudflare el 1 ene 2027). Declararlo aquí evita que
+  // una publicación desde GitHub lo quite si se agregó a mano en el panel.
+  "routes": [
+    { "pattern": "servitecnicossym.com.co", "custom_domain": true },
+    { "pattern": "www.servitecnicossym.com.co", "custom_domain": true }
+  ],
+  // La dirección vieja (floral-mouse-ac26.servitecnicossym.workers.dev) SIGUE funcionando:
+  // la URL de eventos de Wompi apunta allá. Sin esta línea, Cloudflare la apagaría al
+  // haber dominio propio.
+  "workers_dev": true,
+  "preview_urls": true,
   // Todos los días a las 7:00 a. m. de Colombia (12:00 UTC): mantiene Supabase despierto.
   "triggers": { "crons": ["0 12 * * *"] }
 }

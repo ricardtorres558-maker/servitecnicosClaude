@@ -15,7 +15,7 @@
 //   WOMPI_INTEGRITY       secreto de integridad
 //   WOMPI_EVENTS          secreto de eventos
 //   SUPABASE_SERVICE_KEY  llave secreta de Supabase (Settings > API keys > secret)
-//   SITIO_URL             opcional, ej. https://servitecnicos.com.co (a donde vuelve el cliente al pagar)
+//   SITIO_URL             opcional, ej. https://servitecnicossym.com.co (a donde vuelve el cliente al pagar)
 //   AVISO_NTFY            opcional, nombre de un canal de la app gratis "ntfy": el dueño recibe una
 //                         notificación en el celular cada vez que entra un pago aprobado.
 
@@ -198,7 +198,7 @@ async function evento(request, env) {
 // Solo viaja el número del pedido y el valor; los datos del cliente se ven en /pedidos.
 async function avisarDueno(env, ped, m) {
   if (!env.AVISO_NTFY || !/^[A-Za-z0-9_-]{6,64}$/.test(env.AVISO_NTFY)) return;
-  const sitio = env.SITIO_URL || 'https://floral-mouse-ac26.servitecnicossym.workers.dev';
+  const sitio = env.SITIO_URL || 'https://servitecnicossym.com.co';
   try {
     await fetch('https://ntfy.sh/' + env.AVISO_NTFY, {
       method: 'POST',

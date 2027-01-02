@@ -11,6 +11,8 @@ Tienda web de Servitécnicos SYM: tóners, tintas y suministros para impresoras,
 
 Se publica en **Cloudflare Workers** (plan gratis). Cloudflare está conectado a este repositorio desde el 6 de noviembre de 2026: cada cambio en la rama `main` se publica solo en el Worker `floral-mouse-ac26`.
 
+Direcciones: **https://servitecnicossym.com.co** (dominio propio, también `www.`) y la vieja https://floral-mouse-ac26.servitecnicossym.workers.dev, que sigue activa a propósito porque la URL de eventos de Wompi apunta allá.
+
 - `wrangler.jsonc` le dice a Cloudflare que publique esta carpeta como sitio estático.
 - `.assetsignore` deja por fuera lo que no es de la tienda (README, supabase, configuración).
 
