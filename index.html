@@ -95,7 +95,6 @@ html.locked,html.locked body{overflow:hidden;height:100%;overscroll-behavior:non
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 .pill{font:600 14px var(--body);border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:8px 16px;border-radius:999px;cursor:pointer;min-height:40px}
 .pill:hover{background:var(--ink);color:#fff}
-#skip{position:absolute;right:16px;top:16px;z-index:6}
 
 #topbar{position:fixed;left:0;right:0;top:0;z-index:55;height:56px;background:#fff;border-bottom:1.5px solid var(--ink);display:flex;align-items:center;justify-content:space-between;gap:16px;padding-inline:16px;transform:translateY(-101%);transition:transform .3s ease}
 #topbar{display:none!important}
@@ -601,7 +600,6 @@ section[id],footer[id]{scroll-margin-top:64px}
 
   <svg id="fx" aria-hidden="true" focusable="false"><g id="g-static"><path id="p-static" fill="#0049B0" fill-rule="evenodd" d="M21 524 L275 772 L371 864 L436 807 L471 840 L466 846 L360 945 L384 969 L496 863 L606 970 L631 946 L536 856 L521 840 L557 807 L618 866 L820 684 L982 533 L990 524 L940 524 L853 605 L823 635 L730 717 L619 820 L615 818 L582 785 L685 692 L736 648 L868 525 L818 525 L717 619 L669 660 L558 762 L527 731 L631 638 L754 524 L703 524 L502 707 L313 524 L311 523 L262 523 L476 729 L439 761 L437 761 L192 523 L143 523 L412 784 L375 816 L372 817 L71 524ZM501 753 L533 784 L496 818 L462 784ZM989 473 L642 147 L572 212 L531 174 L670 45 L645 20 L506 151 L469 117 L370 21 L345 44 L345 46 L481 174 L440 211 L374 149 L371 150 L21 469 L21 470 L72 470 L262 299 L374 195 L405 223 L415 234 L160 470 L212 470 L441 257 L475 288 L481 295 L425 345 L291 469 L341 469 L419 397 L446 374 L505 318 L507 318 L669 471 L671 472 L719 472 L531 295 L571 258 L573 258 L798 473 L849 473 L598 235 L606 226 L642 193 L739 286 L938 473ZM507 197 L542 229 L547 235 L506 272 L474 243 L466 234 L501 201Z"/></g><g id="g-segs" style="opacity:0"></g><g id="g-name"><text x="505.7" y="499" text-anchor="middle" dominant-baseline="central" style="font:800 46px var(--display);letter-spacing:3px"><tspan fill="#0049B0">Servi</tspan><tspan fill="#00A8E8">técnicos</tspan><tspan fill="#0049B0" dx="18">SYM</tspan></text></g></svg>
   <div id="hint" role="status"><i class="spin" aria-hidden="true"></i><span>Un momento, por favor…</span></div>
-  <button id="skip" class="pill" type="button">Saltar animación</button>
 </div>
 </div>
 
@@ -776,7 +774,7 @@ var html=document.documentElement;
 function $(id){return document.getElementById(id);}
 var scene=$('scene'),intro=$('intro'),content=$('content'),sk=$('sk'),linesEl=$('lines'),win=$('win');
 var hdr=$('hdr'),mini=$('mini'),hnav=$('hnav'),search=$('search'),hright=$('hright');
-var scr=$('scr'),ftr=$('ftr'),menu=$('menu'),fx=$('fx'),gStatic=$('g-static'),gSegs=$('g-segs'),hint=$('hint'),skip=$('skip'),topbar=$('topbar');
+var scr=$('scr'),ftr=$('ftr'),menu=$('menu'),fx=$('fx'),gStatic=$('g-static'),gSegs=$('g-segs'),hint=$('hint'),topbar=$('topbar');
 var menuLinks=Array.prototype.slice.call(menu.querySelectorAll('a'));
 var skels=Array.prototype.slice.call(sk.querySelectorAll('i'));
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
@@ -990,7 +988,6 @@ function render(){
   hint.style.opacity=1-S(t,0,0.4);
   var ready=p>0.9;
   win.inert=!ready;
-  skip.hidden=done||p>0.9;
 }
 
 function updateTop(){topbar.classList.toggle('show',done);}
@@ -1548,7 +1545,6 @@ window.addEventListener('keydown',function(e){
   if(['ArrowDown','ArrowUp','PageDown','PageUp','End','Home',' '].indexOf(e.key)>-1&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='INPUT'){e.preventDefault();push(0.06);}
 });
 window.addEventListener('resize',function(){if(done){H=window.innerHeight;W=window.innerWidth;updCats();}else{layout();render();}});
-skip.addEventListener('click',function(){push(1);});
 Array.prototype.forEach.call(document.querySelectorAll('[data-top="end"]'),function(a){
   a.addEventListener('click',function(e){e.preventDefault();goCat(0);});
 });
@@ -1564,7 +1560,7 @@ if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){la
 if(reduce){p=tp=1;finish();}
 /* Entrada automática: mientras baja el video se ve "Un momento, por favor…"; cuando está listo
    (o a los 8 segundos, para no dejar a nadie esperando) la animación corre sola.
-   Deslizar o "Saltar animación" siguen funcionando. */
+   Deslizar sigue funcionando. */
 (function(){
   if(done)return;
   var t0=performance.now(),go=false,DUR=3.2;
