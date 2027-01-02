@@ -312,7 +312,19 @@ section.block{padding-block:72px 24px}
 #cv2 .t3r{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 0}
 #cv2 .t3r h4{margin:0;font:700 22px var(--display);color:var(--navy)}
 #cv2 .t3r span{color:var(--slate);font-size:15px}
+#cv2 .brands .top3{position:relative;margin:4px 0 6px;animation:t3open .28s ease-out}
+#cv2 .brands .top3::before{content:"";position:absolute;top:-11px;left:var(--cx,50%);width:18px;height:18px;margin-left:-9px;background:#FFF8DB;border-left:2px solid #FFC400;border-top:2px solid #FFC400;transform:rotate(45deg)}
+@keyframes t3open{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+#cv2 .brands.one .bw:not(.sel){display:none}
+#cv2 .cvs{scroll-margin-top:80px}
+#cv2 .t3x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--tint);background:#fff;color:var(--navy);font:600 15px var(--body);cursor:pointer}
+#cv2 .t3x:hover{border-color:var(--cyan)}#cv2 .t3b i{font-style:normal}
+#cv2 .top3 .pc{cursor:pointer}
 #cv2 .t3n{display:none}
+#cv2 .t3more{display:block;width:100%;margin:12px 0 0;border:0;border-radius:12px;background:var(--navy);color:#fff;font:600 15px var(--body);padding:12px;cursor:pointer;transition:background .2s,color .2s}
+#cv2 .t3more:hover{background:var(--cyan);color:var(--navy)}
+#cv2 .top3 .soldout{border:0;background:none;padding:18px 8px}
+@media(prefers-reduced-motion:reduce){#cv2 .brands .top3{animation:none}}
 @media(max-width:700px){#cv2 .top3{padding:12px 10px;border-radius:18px}#cv2 .t3h h4{font-size:19px}#cv2 .t3g{gap:7px}
 #cv2 .t3g .pc{border-radius:12px}
 #cv2 .t3g .pc .ph{height:96px;padding:20px 4px 4px}
@@ -1195,37 +1207,57 @@ function topOf(cat,b,list){
 }
 function renderCat(){
   var c=CATS[curCat],bw=$('brands'),pg=$('pgrid'),h='';
-  $('cvt').textContent=c.n;$('cvs').textContent=c.s;
+  $('cvt').textContent=c.n;$('cvs').textContent=curBrand?'Toca ← Volver para ver las otras marcas.':c.s;
   var inCat=PRODUCTS.filter(function(p){return p.col===c.n;});
   BRANDS.forEach(function(b){
     var n=inCat.filter(function(p){return p.b===b;}).length;
     h+='<div class="bw"><button type="button" class="brand'+(b===curBrand?' on':'')+(n?'':' empty')+'" data-b="'+b+'" aria-label="'+b+', '+(n?n+(n===1?' producto':' productos'):'sold out')+'" aria-pressed="'+(b===curBrand)+'"><img src="media/brands/'+slug(b)+'.png" alt="'+b+'" loading="lazy"><span class="cnt">'+(n?n+(n===1?' producto':' productos'):'Sold out')+'</span></button>'+(n?'':'<a class="bwa" href="'+esc(waAsk(c.n.toLowerCase()+' '+b))+'"'+(WHATSAPP?' target="_blank" rel="noopener"':'')+' aria-label="Preguntar por '+c.n.toLowerCase()+' '+b+' por WhatsApp">'+WAICON+'WhatsApp</a>')+'</div>';
   });
-  bw.innerHTML=h;
+  bw.innerHTML=h;bw.classList.remove('one');
   var list=curBrand?inCat.filter(function(p){return p.b===curBrand;}):inCat,o='';
   function card(p,rank){
     var st=stockHTML(p);
     return '<article class="pc" data-c="'+esc(p.c)+'" tabindex="0" role="link" aria-label="Ver detalles de '+esc(p.n)+'"><div class="ph">'+(rank?'<span class="t3b">'+(rank?'#'+rank:'')+'<i> · Más vendido</i></span>':'')+phHTML(p)+'</div>'+REFNOTE+'<div class="pb"><span class="bt">'+esc(p.b)+' · '+esc(p.t)+'</span><span class="nm">'+esc(p.n)+'</span><span class="sz">'+esc(p.s)+'</span><span class="cp"><b>'+(p.col==='Impresoras'?'Consumibles:':'Compatible con:')+'</b> '+esc(p.col==='Impresoras'?p.cp.replace(/^Usa /,''):p.cp)+'</span>'+prHTML(p)+st+buyBtn(p)+'<span class="ref">Ref. '+esc(p.c)+'</span></div></article>';
   }
-  var top=curBrand?topOf(c.n,curBrand,list):[];
-  if(top.length){
-    var rest=list.filter(function(p){return top.indexOf(p)<0;});
-    o+='<div class="top3" id="top3"><div class="t3h"><span class="t3k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Lo más vendido</span><h4>Top 3 en '+esc(c.n.toLowerCase())+' '+esc(curBrand)+'</h4></div><div class="t3g">';
-    top.forEach(function(p,k){o+=card(p,k+1);});
-    o+='</div>'+REFNOTE.replace('class="refn"','class="refn t3n"')+'</div>';
-    if(rest.length)o+='<div class="t3r"><h4>Más productos '+esc(curBrand)+'</h4><span>'+rest.length+(rest.length===1?' producto':' productos')+'</span></div>';
-    rest.forEach(function(p){o+=card(p,0);});
-  }else list.forEach(function(p){o+=card(p,0);});
-  if(!list.length)o=soldOutHTML(c.n.toLowerCase()+(curBrand?' '+curBrand:''));
+  /* Menú desplegable de la marca: se abre justo debajo de la fila de la marca tocada, con sus 3 más vendidos.
+     Debajo de las marcas sigue la lista con el resto de productos de esa marca. */
+  var top=curBrand?topOf(c.n,curBrand,list):[],inPanel=curBrand?(top.length?top:list):[],rest=list.filter(function(p){return inPanel.indexOf(p)<0;});
+  if(curBrand){
+    var ph='<div class="top3" id="top3" role="region" aria-label="'+esc(curBrand)+'">';
+    if(!list.length)ph+=soldOutHTML(c.n.toLowerCase()+' '+curBrand);
+    else{
+      ph+='<div class="t3h">'+(top.length?'<span class="t3k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Lo más vendido</span><h4>Top 3 en '+esc(c.n.toLowerCase())+' '+esc(curBrand)+'</h4>':'<h4>'+esc(c.n)+' '+esc(curBrand)+'</h4>')+'</div><div class="t3g">';
+      inPanel.forEach(function(p,k){ph+=card(p,top.length?k+1:0);});
+      ph+='</div>'+REFNOTE.replace('class="refn"','class="refn t3n"');
+      if(rest.length)ph+='<button type="button" class="t3more" id="t3more">Ver '+rest.length+(rest.length===1?' producto más':' productos más')+' de '+esc(curBrand)+' <span aria-hidden="true">↓</span></button>';
+    }
+    ph+='</div>';
+    /* Solo queda visible la marca elegida; para ver las demás se toca Volver */
+    bw.classList.add('one');
+    var cols=(getComputedStyle(bw).gridTemplateColumns||'').split(' ').filter(Boolean).length||1,selW=bw.children[BRANDS.indexOf(curBrand)],holder=document.createElement('div');
+    selW.classList.add('sel');
+    holder.innerHTML=ph;var panel=holder.firstChild;
+    panel.style.setProperty('--cx',(.5/cols*100)+'%');
+    selW.insertAdjacentElement('afterend',panel);
+  }
+  rest.forEach(function(p){o+=card(p,0);});
+  if(!curBrand&&!list.length)o=soldOutHTML(c.n.toLowerCase());
   pg.innerHTML=o;
-  $('cvh').textContent=curBrand||'Todas las marcas';$('cvwa').href=waAsk(c.n.toLowerCase()+(curBrand?' '+curBrand:''));
-  $('cvn').textContent=list.length+(list.length===1?' producto':' productos');
+  var showList=!curBrand||rest.length>0;pg.hidden=!showList;document.querySelector('#cv2 .cvbar').hidden=!showList;
+  $('cvh').textContent=curBrand?'Más productos '+curBrand:'Todas las marcas';$('cvwa').href=waAsk(c.n.toLowerCase()+(curBrand?' '+curBrand:''));
+  $('cvn').textContent=rest.length+(rest.length===1?' producto':' productos');
+  if(!curBrand)$('cvn').textContent=list.length+(list.length===1?' producto':' productos');
 }
 var CATBG=['media/fondo.jpg','media/fondo-toners.jpg','media/fondo-tintas.jpg','media/fondo-repuestos.jpg']; /* fondo del catálogo por categoría */
 function openView(i){curCat=i;cv2.style.setProperty('--cvbg','url('+CATBG[i]+')');curBrand='';renderCat();lastFocus=document.activeElement;viewOpen=true;cv2.hidden=false;cv2.scrollTop=0;cv2.querySelector('.back').focus();}
 function closeView(){viewOpen=false;cv2.hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
-$('brands').addEventListener('click',function(e){var b=e.target.closest('.brand');if(!b)return;var v=b.getAttribute('data-b');curBrand=(curBrand===v)?'':v;renderCat();if(curBrand&&window.matchMedia&&matchMedia('(max-width:700px)').matches){var t=$('top3')||$('cvh');if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'});}});
-$('cvback').addEventListener('click',closeView);
+$('brands').addEventListener('click',function(e){
+  if(e.target.closest('#t3more')){var h=document.querySelector('#cv2 .cvbar');if(h&&h.scrollIntoView)h.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  var b=e.target.closest('.brand');if(!b)return;var v=b.getAttribute('data-b');curBrand=(curBrand===v)?'':v;renderCat();
+  var t=$('cvs');if(curBrand&&t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'});});
+var rzT;window.addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(function(){if(viewOpen&&curBrand)renderCat();},200);});
+function backToBrands(){curBrand='';renderCat();cv2.scrollTo?cv2.scrollTo({top:0,behavior:'smooth'}):(cv2.scrollTop=0);}
+$('cvback').addEventListener('click',function(){if(curBrand)backToBrands();else closeView();});
 $('cvlogo').addEventListener('click',function(e){e.preventDefault();closeView();});
 /* Contáctanos: WhatsApp + redes. Para activar las redes pon el enlace completo, ej. 'https://www.instagram.com/usuario' */
 var INSTAGRAM='https://www.instagram.com/servitecnicossym/',TIKTOK='https://www.tiktok.com/@servitecnicossym';
@@ -1281,7 +1313,7 @@ $('nswa').addEventListener('click',function(e){if(!WHATSAPP){e.preventDefault();
 $('ctlogo').addEventListener('click',function(e){e.preventDefault();closeContact();});
 $('ctwa').addEventListener('click',function(e){if(!WHATSAPP){e.preventDefault();toast('Falta configurar el número de WhatsApp de Servitecnicos');}});
 Array.prototype.forEach.call(ct.querySelectorAll('[data-red]'),function(a){var ig=a.getAttribute('data-red')==='ig',url=ig?INSTAGRAM:TIKTOK,name=ig?'Instagram':'TikTok';if(url){a.href=url;a.target='_blank';a.rel='noopener';}else a.addEventListener('click',function(e){e.preventDefault();toast('Muy pronto estaremos en '+name);});});
-window.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(ckOpen){closeCk(!$('ckform').hidden);}else if(cartOpen){closeCart();}else if(pdOpen){closeProduct();}else if(viewOpen){closeView();}else if(ctOpen){closeContact();}else if(nsOpen){closeNos();}});
+window.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(ckOpen){closeCk(!$('ckform').hidden);}else if(cartOpen){closeCart();}else if(pdOpen){closeProduct();}else if(viewOpen){if(curBrand)backToBrands();else closeView();}else if(ctOpen){closeContact();}else if(nsOpen){closeNos();}});
 Array.prototype.forEach.call(document.querySelectorAll('#cats .ver'),function(a){a.addEventListener('click',function(e){e.preventDefault();openView(+a.getAttribute('data-v'));});});
 
 
@@ -1350,9 +1382,9 @@ function cardActivate(e){
   if(e.target.closest('.cot')){e.preventDefault();return;}
   var c=e.target.closest('.pc');if(c)openProduct(c.getAttribute('data-c'));
 }
-$('pgrid').addEventListener('click',cardActivate);
+$('pgrid').addEventListener('click',cardActivate);$('brands').addEventListener('click',cardActivate);
 $('pdrel').addEventListener('click',cardActivate);
-[$('pgrid'),$('pdrel')].forEach(function(el){el.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('pc')){e.preventDefault();openProduct(e.target.getAttribute('data-c'));}});});
+[$('pgrid'),$('pdrel'),$('brands')].forEach(function(el){el.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('pc')){e.preventDefault();openProduct(e.target.getAttribute('data-c'));}});});
 $('gthumbs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)showPhoto(+b.getAttribute('data-i'));});
 $('gmain').addEventListener('click',function(e){if(e.target.classList.contains('ft'))this.classList.toggle('zoom');});
 $('pdcot').addEventListener('click',function(e){if(!WHATSAPP){e.preventDefault();}});
@@ -1437,7 +1469,7 @@ $('citems').addEventListener('click',function(e){
   else{var b=e.target.closest('button[data-d]');if(b&&it)setQty(c,it.n+(+b.getAttribute('data-d')));}
 });
 /* botones de agregar en tarjetas (catálogo y relacionados) */
-[$('pgrid'),$('pdrel')].forEach(function(el){el.addEventListener('click',function(e){var b=e.target.closest('.addc');if(b){e.stopPropagation();if(!b.disabled&&b.hasAttribute('data-add'))addToCart(b.getAttribute('data-add'),1);}},true);});
+[$('pgrid'),$('pdrel'),$('brands')].forEach(function(el){el.addEventListener('click',function(e){var b=e.target.closest('.addc');if(b){e.stopPropagation();if(!b.disabled&&b.hasAttribute('data-add'))addToCart(b.getAttribute('data-add'),1);}},true);});
 /* ficha: cantidad + agregar */
 function qmax(){return curProd?Math.max(1,curProd.q):1;}
 function setQ(v){var i=$('qval');v=Math.max(1,Math.min(qmax(),parseInt(v,10)||1));i.value=v;}
