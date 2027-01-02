@@ -315,6 +315,8 @@ section.block{padding-block:72px 24px}
 #cv2 .brands .top3{position:relative;margin:4px 0 6px;animation:t3open .28s ease-out}
 #cv2 .brands .top3::before{content:"";position:absolute;top:-11px;left:var(--cx,50%);width:18px;height:18px;margin-left:-9px;background:#FFF8DB;border-left:2px solid #FFC400;border-top:2px solid #FFC400;transform:rotate(45deg)}
 @keyframes t3open{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+#cv2 .brands.one .bw:not(.sel){display:none}
+#cv2 .cvs{scroll-margin-top:80px}
 #cv2 .t3x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--tint);background:#fff;color:var(--navy);font:600 15px var(--body);cursor:pointer}
 #cv2 .t3x:hover{border-color:var(--cyan)}#cv2 .t3b i{font-style:normal}
 #cv2 .top3 .pc{cursor:pointer}
@@ -1205,13 +1207,13 @@ function topOf(cat,b,list){
 }
 function renderCat(){
   var c=CATS[curCat],bw=$('brands'),pg=$('pgrid'),h='';
-  $('cvt').textContent=c.n;$('cvs').textContent=c.s;
+  $('cvt').textContent=c.n;$('cvs').textContent=curBrand?'Toca ← Volver para ver las otras marcas.':c.s;
   var inCat=PRODUCTS.filter(function(p){return p.col===c.n;});
   BRANDS.forEach(function(b){
     var n=inCat.filter(function(p){return p.b===b;}).length;
     h+='<div class="bw"><button type="button" class="brand'+(b===curBrand?' on':'')+(n?'':' empty')+'" data-b="'+b+'" aria-label="'+b+', '+(n?n+(n===1?' producto':' productos'):'sold out')+'" aria-pressed="'+(b===curBrand)+'"><img src="media/brands/'+slug(b)+'.png" alt="'+b+'" loading="lazy"><span class="cnt">'+(n?n+(n===1?' producto':' productos'):'Sold out')+'</span></button>'+(n?'':'<a class="bwa" href="'+esc(waAsk(c.n.toLowerCase()+' '+b))+'"'+(WHATSAPP?' target="_blank" rel="noopener"':'')+' aria-label="Preguntar por '+c.n.toLowerCase()+' '+b+' por WhatsApp">'+WAICON+'WhatsApp</a>')+'</div>';
   });
-  bw.innerHTML=h;
+  bw.innerHTML=h;bw.classList.remove('one');
   var list=curBrand?inCat.filter(function(p){return p.b===curBrand;}):inCat,o='';
   function card(p,rank){
     var st=stockHTML(p);
@@ -1221,7 +1223,7 @@ function renderCat(){
      Debajo de las marcas sigue la lista con el resto de productos de esa marca. */
   var top=curBrand?topOf(c.n,curBrand,list):[],inPanel=curBrand?(top.length?top:list):[],rest=list.filter(function(p){return inPanel.indexOf(p)<0;});
   if(curBrand){
-    var ph='<div class="top3" id="top3" role="region" aria-label="'+esc(curBrand)+'"><button type="button" class="t3x" id="t3x" aria-label="Cerrar">✕</button>';
+    var ph='<div class="top3" id="top3" role="region" aria-label="'+esc(curBrand)+'">';
     if(!list.length)ph+=soldOutHTML(c.n.toLowerCase()+' '+curBrand);
     else{
       ph+='<div class="t3h">'+(top.length?'<span class="t3k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Lo más vendido</span><h4>Top 3 en '+esc(c.n.toLowerCase())+' '+esc(curBrand)+'</h4>':'<h4>'+esc(c.n)+' '+esc(curBrand)+'</h4>')+'</div><div class="t3g">';
@@ -1230,11 +1232,13 @@ function renderCat(){
       if(rest.length)ph+='<button type="button" class="t3more" id="t3more">Ver '+rest.length+(rest.length===1?' producto más':' productos más')+' de '+esc(curBrand)+' <span aria-hidden="true">↓</span></button>';
     }
     ph+='</div>';
-    var cols=(getComputedStyle(bw).gridTemplateColumns||'').split(' ').filter(Boolean).length||1,idx=BRANDS.indexOf(curBrand);
-    var end=Math.min((Math.floor(idx/cols)+1)*cols,BRANDS.length)-1,holder=document.createElement('div');
+    /* Solo queda visible la marca elegida; para ver las demás se toca Volver */
+    bw.classList.add('one');
+    var cols=(getComputedStyle(bw).gridTemplateColumns||'').split(' ').filter(Boolean).length||1,selW=bw.children[BRANDS.indexOf(curBrand)],holder=document.createElement('div');
+    selW.classList.add('sel');
     holder.innerHTML=ph;var panel=holder.firstChild;
-    panel.style.setProperty('--cx',(((idx%cols)+.5)/cols*100)+'%');
-    bw.children[end].insertAdjacentElement('afterend',panel);
+    panel.style.setProperty('--cx',(.5/cols*100)+'%');
+    selW.insertAdjacentElement('afterend',panel);
   }
   rest.forEach(function(p){o+=card(p,0);});
   if(!curBrand&&!list.length)o=soldOutHTML(c.n.toLowerCase());
@@ -1248,12 +1252,12 @@ var CATBG=['media/fondo.jpg','media/fondo-toners.jpg','media/fondo-tintas.jpg','
 function openView(i){curCat=i;cv2.style.setProperty('--cvbg','url('+CATBG[i]+')');curBrand='';renderCat();lastFocus=document.activeElement;viewOpen=true;cv2.hidden=false;cv2.scrollTop=0;cv2.querySelector('.back').focus();}
 function closeView(){viewOpen=false;cv2.hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
 $('brands').addEventListener('click',function(e){
-  if(e.target.closest('#t3x')){curBrand='';renderCat();return;}
   if(e.target.closest('#t3more')){var h=document.querySelector('#cv2 .cvbar');if(h&&h.scrollIntoView)h.scrollIntoView({behavior:'smooth',block:'start'});return;}
   var b=e.target.closest('.brand');if(!b)return;var v=b.getAttribute('data-b');curBrand=(curBrand===v)?'':v;renderCat();
-  var t=$('top3');if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'nearest'});});
+  var t=$('cvs');if(curBrand&&t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'});});
 var rzT;window.addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(function(){if(viewOpen&&curBrand)renderCat();},200);});
-$('cvback').addEventListener('click',closeView);
+function backToBrands(){curBrand='';renderCat();cv2.scrollTo?cv2.scrollTo({top:0,behavior:'smooth'}):(cv2.scrollTop=0);}
+$('cvback').addEventListener('click',function(){if(curBrand)backToBrands();else closeView();});
 $('cvlogo').addEventListener('click',function(e){e.preventDefault();closeView();});
 /* Contáctanos: WhatsApp + redes. Para activar las redes pon el enlace completo, ej. 'https://www.instagram.com/usuario' */
 var INSTAGRAM='https://www.instagram.com/servitecnicossym/',TIKTOK='https://www.tiktok.com/@servitecnicossym';
@@ -1309,7 +1313,7 @@ $('nswa').addEventListener('click',function(e){if(!WHATSAPP){e.preventDefault();
 $('ctlogo').addEventListener('click',function(e){e.preventDefault();closeContact();});
 $('ctwa').addEventListener('click',function(e){if(!WHATSAPP){e.preventDefault();toast('Falta configurar el número de WhatsApp de Servitecnicos');}});
 Array.prototype.forEach.call(ct.querySelectorAll('[data-red]'),function(a){var ig=a.getAttribute('data-red')==='ig',url=ig?INSTAGRAM:TIKTOK,name=ig?'Instagram':'TikTok';if(url){a.href=url;a.target='_blank';a.rel='noopener';}else a.addEventListener('click',function(e){e.preventDefault();toast('Muy pronto estaremos en '+name);});});
-window.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(ckOpen){closeCk(!$('ckform').hidden);}else if(cartOpen){closeCart();}else if(pdOpen){closeProduct();}else if(viewOpen){closeView();}else if(ctOpen){closeContact();}else if(nsOpen){closeNos();}});
+window.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(ckOpen){closeCk(!$('ckform').hidden);}else if(cartOpen){closeCart();}else if(pdOpen){closeProduct();}else if(viewOpen){if(curBrand)backToBrands();else closeView();}else if(ctOpen){closeContact();}else if(nsOpen){closeNos();}});
 Array.prototype.forEach.call(document.querySelectorAll('#cats .ver'),function(a){a.addEventListener('click',function(e){e.preventDefault();openView(+a.getAttribute('data-v'));});});
 
 
