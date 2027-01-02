@@ -312,16 +312,20 @@ section.block{padding-block:72px 24px}
 #cv2 .t3r{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 0}
 #cv2 .t3r h4{margin:0;font:700 22px var(--display);color:var(--navy)}
 #cv2 .t3r span{color:var(--slate);font-size:15px}
-@media(max-width:700px){#cv2 .top3{padding:14px;border-radius:18px}#cv2 .t3g{grid-template-columns:1fr;gap:10px}
-#cv2 .t3g .pc{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto auto}
-#cv2 .t3g .pc .ph{height:auto;min-height:124px;grid-column:1;grid-row:1;border-bottom:1.5px solid var(--tint);border-right:1.5px solid var(--tint)}
-#cv2 .t3g .pc .refn{grid-column:1/-1;grid-row:2;padding:6px 12px;font-size:11px;border-bottom:0}
-#cv2 .t3g .pc .pb{grid-column:2;grid-row:1;min-width:0;padding:10px 12px;gap:4px;border-bottom:1.5px solid var(--tint)}
-#cv2 .t3g .pc .bt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.08em;font-size:11px}
-#cv2 .t3g .pc .nm{font-size:15px;height:auto;-webkit-line-clamp:2;line-clamp:2}
+#cv2 .t3n{display:none}
+@media(max-width:700px){#cv2 .top3{padding:12px 10px;border-radius:18px}#cv2 .t3h h4{font-size:19px}#cv2 .t3g{gap:7px}
+#cv2 .t3g .pc{border-radius:12px}
+#cv2 .t3g .pc .ph{height:96px;padding:20px 4px 4px}
+#cv2 .t3g .pc .refn{display:none}
+#cv2 .t3n{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0;padding:0 2px;font-size:11.5px;line-height:1.35;color:var(--slate)}#cv2 .t3n svg{flex:0 0 auto;width:13px;height:13px;margin-top:1px;fill:none;stroke:var(--cyan);stroke-width:2.2;stroke-linecap:round}#cv2 .t3n b{color:var(--navy);font-weight:600}
+#cv2 .t3g .pc .pb{padding:8px 7px 9px;gap:3px;flex:1}
+#cv2 .t3g .pc .bt{display:none}
+#cv2 .t3g .pc .nm{font-size:12.5px;line-height:1.28;height:4.9em;-webkit-line-clamp:4;line-clamp:4}
 #cv2 .t3g .pc .sz,#cv2 .t3g .pc .cp,#cv2 .t3g .pc .ref{display:none}
-#cv2 .t3g .pc .addc{padding:9px;font-size:14px}
-#cv2 .t3b{top:6px;left:6px;font-size:10px;padding:3px 8px}}
+#cv2 .t3g .pc .pr{font-size:15px;margin-top:auto}
+#cv2 .t3g .pc .stk{font-size:10px;padding:2px 7px}
+#cv2 .t3g .pc .addc{padding:7px 4px;font-size:12px;line-height:1.2;border-radius:8px}
+#cv2 .t3b{top:5px;left:5px;font-size:10px;padding:3px 8px}#cv2 .t3b i{display:none}}
 #cv2 .pc{cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s}
 #cv2 .pc:hover,#cv2 .pc:focus-visible{border-color:var(--cyan);box-shadow:0 8px 24px rgba(15,23,42,.08);transform:translateY(-2px);outline:none}
 #pd{position:fixed;inset:0;z-index:90;background:var(--paper);overflow-y:auto;overscroll-behavior:contain}
@@ -1201,14 +1205,14 @@ function renderCat(){
   var list=curBrand?inCat.filter(function(p){return p.b===curBrand;}):inCat,o='';
   function card(p,rank){
     var st=stockHTML(p);
-    return '<article class="pc" data-c="'+esc(p.c)+'" tabindex="0" role="link" aria-label="Ver detalles de '+esc(p.n)+'"><div class="ph">'+(rank?'<span class="t3b">'+rank+' · Más vendido</span>':'')+phHTML(p)+'</div>'+REFNOTE+'<div class="pb"><span class="bt">'+esc(p.b)+' · '+esc(p.t)+'</span><span class="nm">'+esc(p.n)+'</span><span class="sz">'+esc(p.s)+'</span><span class="cp"><b>'+(p.col==='Impresoras'?'Consumibles:':'Compatible con:')+'</b> '+esc(p.col==='Impresoras'?p.cp.replace(/^Usa /,''):p.cp)+'</span>'+prHTML(p)+st+buyBtn(p)+'<span class="ref">Ref. '+esc(p.c)+'</span></div></article>';
+    return '<article class="pc" data-c="'+esc(p.c)+'" tabindex="0" role="link" aria-label="Ver detalles de '+esc(p.n)+'"><div class="ph">'+(rank?'<span class="t3b">'+(rank?'#'+rank:'')+'<i> · Más vendido</i></span>':'')+phHTML(p)+'</div>'+REFNOTE+'<div class="pb"><span class="bt">'+esc(p.b)+' · '+esc(p.t)+'</span><span class="nm">'+esc(p.n)+'</span><span class="sz">'+esc(p.s)+'</span><span class="cp"><b>'+(p.col==='Impresoras'?'Consumibles:':'Compatible con:')+'</b> '+esc(p.col==='Impresoras'?p.cp.replace(/^Usa /,''):p.cp)+'</span>'+prHTML(p)+st+buyBtn(p)+'<span class="ref">Ref. '+esc(p.c)+'</span></div></article>';
   }
   var top=curBrand?topOf(c.n,curBrand,list):[];
   if(top.length){
     var rest=list.filter(function(p){return top.indexOf(p)<0;});
     o+='<div class="top3" id="top3"><div class="t3h"><span class="t3k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Lo más vendido</span><h4>Top 3 en '+esc(c.n.toLowerCase())+' '+esc(curBrand)+'</h4></div><div class="t3g">';
     top.forEach(function(p,k){o+=card(p,k+1);});
-    o+='</div></div>';
+    o+='</div>'+REFNOTE.replace('class="refn"','class="refn t3n"')+'</div>';
     if(rest.length)o+='<div class="t3r"><h4>Más productos '+esc(curBrand)+'</h4><span>'+rest.length+(rest.length===1?' producto':' productos')+'</span></div>';
     rest.forEach(function(p){o+=card(p,0);});
   }else list.forEach(function(p){o+=card(p,0);});
