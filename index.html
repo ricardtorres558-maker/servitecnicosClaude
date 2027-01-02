@@ -90,6 +90,8 @@ html.locked,html.locked body{overflow:hidden;height:100%;overscroll-behavior:non
 #hint{left:0;right:0;bottom:3vh;z-index:5;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);font:500 15px var(--body);pointer-events:none;text-align:center;padding-inline:16px}
 #hint span{background:rgba(250,251,253,.9);padding:4px 14px;border-radius:999px}
 #hint svg{background:rgba(250,251,253,.9);border-radius:999px;padding:2px;width:26px;height:42px;animation:bob 1.8s ease-in-out infinite}
+#hint .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(0,73,176,.18);border-top-color:#0049B0;background:rgba(250,251,253,.9);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 .pill{font:600 14px var(--body);border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:8px 16px;border-radius:999px;cursor:pointer;min-height:40px}
 .pill:hover{background:var(--ink);color:#fff}
@@ -566,7 +568,7 @@ section[id],footer[id]{scroll-margin-top:64px}
 <div id="intro">
 <div id="scene">
   <i id="bgimg" aria-hidden="true"></i>
-  <div id="content"><video class="cv on" data-k="impresoras" src="media/impresoras.mp4" poster="media/impresoras.jpg" muted loop playsinline preload="auto" aria-hidden="true"></video><video class="cv" data-k="toners" src="media/toners.mp4" poster="media/toners.jpg" muted loop playsinline preload="auto" aria-hidden="true"></video><video class="cv" data-k="tintas" src="media/tintas.mp4" poster="media/tintas.jpg" muted loop playsinline preload="metadata" aria-hidden="true"></video><video class="cv" data-k="repuestos" src="media/repuestos.mp4" poster="media/repuestos.jpg" muted loop playsinline preload="none" aria-hidden="true"></video><i class="scrim"></i></div>
+  <div id="content"><video class="cv on" data-k="impresoras" src="media/impresoras.mp4" poster="media/impresoras.jpg" muted loop playsinline preload="none" aria-hidden="true"></video><video class="cv" data-k="toners" src="media/toners.mp4" poster="media/toners.jpg" muted loop playsinline preload="none" aria-hidden="true"></video><video class="cv" data-k="tintas" src="media/tintas.mp4" poster="media/tintas.jpg" muted loop playsinline preload="none" aria-hidden="true"></video><video class="cv" data-k="repuestos" src="media/repuestos.mp4" poster="media/repuestos.jpg" muted loop playsinline preload="none" aria-hidden="true"></video><i class="scrim"></i></div>
   <div id="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="lines" aria-hidden="true"></div>
 
@@ -598,7 +600,7 @@ section[id],footer[id]{scroll-margin-top:64px}
   </div>
 
   <svg id="fx" aria-hidden="true" focusable="false"><g id="g-static"><path id="p-static" fill="#0049B0" fill-rule="evenodd" d="M21 524 L275 772 L371 864 L436 807 L471 840 L466 846 L360 945 L384 969 L496 863 L606 970 L631 946 L536 856 L521 840 L557 807 L618 866 L820 684 L982 533 L990 524 L940 524 L853 605 L823 635 L730 717 L619 820 L615 818 L582 785 L685 692 L736 648 L868 525 L818 525 L717 619 L669 660 L558 762 L527 731 L631 638 L754 524 L703 524 L502 707 L313 524 L311 523 L262 523 L476 729 L439 761 L437 761 L192 523 L143 523 L412 784 L375 816 L372 817 L71 524ZM501 753 L533 784 L496 818 L462 784ZM989 473 L642 147 L572 212 L531 174 L670 45 L645 20 L506 151 L469 117 L370 21 L345 44 L345 46 L481 174 L440 211 L374 149 L371 150 L21 469 L21 470 L72 470 L262 299 L374 195 L405 223 L415 234 L160 470 L212 470 L441 257 L475 288 L481 295 L425 345 L291 469 L341 469 L419 397 L446 374 L505 318 L507 318 L669 471 L671 472 L719 472 L531 295 L571 258 L573 258 L798 473 L849 473 L598 235 L606 226 L642 193 L739 286 L938 473ZM507 197 L542 229 L547 235 L506 272 L474 243 L466 234 L501 201Z"/></g><g id="g-segs" style="opacity:0"></g><g id="g-name"><text x="505.7" y="499" text-anchor="middle" dominant-baseline="central" style="font:800 46px var(--display);letter-spacing:3px"><tspan fill="#0049B0">Servi</tspan><tspan fill="#00A8E8">técnicos</tspan><tspan fill="#0049B0" dx="18">SYM</tspan></text></g></svg>
-  <div id="hint"><svg viewBox="0 0 22 38" fill="none" stroke="#0049B0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l6-6 6 6"/><path d="M5 27l6 6 6-6"/></svg><span>Desliza hacia arriba o hacia abajo</span></div>
+  <div id="hint" role="status"><i class="spin" aria-hidden="true"></i><span>Un momento, por favor…</span></div>
   <button id="skip" class="pill" type="button">Saltar animación</button>
 </div>
 </div>
@@ -1040,6 +1042,8 @@ function cvUse(src){
 function cvWarm(){
   if(cv.getAttribute('data-w'))return;cv.setAttribute('data-w','1');
   var url=cv.getAttribute('data-src');
+  /* En celular (pantalla vertical) se usa una versión recortada al centro: misma duración y cuadros, la mitad de peso. */
+  if(window.matchMedia&&window.matchMedia('(max-width:700px) and (orientation:portrait)').matches)url=url.replace('.mp4','-m.mp4');
   if(!window.fetch||!window.URL||!URL.createObjectURL){cvUse(url);return;}
   fetch(url).then(function(r){if(!r.ok)throw r.status;return r.blob();}).then(function(b){
     var bu=URL.createObjectURL(b);
@@ -1047,7 +1051,7 @@ function cvWarm(){
     cvUse(bu);
   }).catch(function(){cvUse(url);});
 }
-if(document.readyState==='complete')setTimeout(cvWarm,800);else window.addEventListener('load',function(){setTimeout(cvWarm,800);});
+cvWarm(); /* se pide de una vez: la entrada espera a que el video esté listo */
 function rate(r){try{if(cv.playbackRate!==r)cv.playbackRate=r;}catch(e){}}
 function playV(){var pr=cv.play();if(pr&&pr.catch)pr.catch(function(){});}
 function exitFrom(k){ /* salta al mismo cuadro en la tercera parte y acelera hasta el corte */
@@ -1558,6 +1562,24 @@ html.classList.add('locked');
 layout();render();updCats();
 if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){layout();render();});}
 if(reduce){p=tp=1;finish();}
+/* Entrada automática: mientras baja el video se ve "Un momento, por favor…"; cuando está listo
+   (o a los 8 segundos, para no dejar a nadie esperando) la animación corre sola.
+   Deslizar o "Saltar animación" siguen funcionando. */
+(function(){
+  if(done)return;
+  var t0=performance.now(),go=false,DUR=3.2;
+  function run(tm){
+    if(done)return;
+    if(!go){
+      if(cvReady()||tm-t0>8000){go=true;last2=tm;}
+      requestAnimationFrame(run);return;
+    }
+    var dt=Math.min(0.05,((tm-last2)/1000)||0.016);last2=tm;
+    if(tp<1)push(dt/DUR);
+    requestAnimationFrame(run);
+  }
+  var last2=0;requestAnimationFrame(run);
+})();
 })();
 </script>
 
